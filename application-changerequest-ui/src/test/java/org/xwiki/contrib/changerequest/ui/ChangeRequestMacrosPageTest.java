@@ -20,6 +20,7 @@
 package org.xwiki.contrib.changerequest.ui;
 
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,8 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.user.UserReference;
+import org.xwiki.user.internal.document.DocumentUserReference;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -50,6 +53,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -146,6 +150,39 @@ class ChangeRequestMacrosPageTest extends PageTest
         assertThat(result, containsString("<div class=\"diff-reference-detail-location\">"));
         assertThat(result, containsString("&#60;img src=x id=attachmentName /&#62;"));
         assertThat(result, containsString("&#60;img src=x id=propertyName /&#62;"));
+        assertThat(result, not(containsString("<img")));
+    }
+
+    @Test
+    void displayApproversWithSpecialCharacters() throws Exception
+    {
+        DocumentReference approverReference = new DocumentReference("xwiki", "XWiki", "Approver");
+        DocumentUserReference approver = mock(DocumentUserReference.class);
+        when(approver.getReference()).thenReturn(approverReference);
+        doReturn("Approver <img src=x id=userName /> {{/html}}").when(this.oldcore.getSpyXWiki())
+            .getPlainUserName(approverReference, this.context);
+        doReturn("/xwiki/bin/view/XWiki/Approver?a='\"<img src=x id=userURL />").when(this.oldcore.getSpyXWiki())
+            .getURL(approverReference, "view", this.context);
+
+        ChangeRequestScriptService changeRequestScriptService = mock(ChangeRequestScriptService.class);
+        when(changeRequestScriptService.getApprovers(any())).thenReturn(Set.<UserReference>of(approver));
+        this.componentManager.registerComponent(ScriptService.class, "changerequest", changeRequestScriptService);
+
+        XWikiDocument changeRequestDocument = new XWikiDocument(CHANGE_REQUEST_REFERENCE);
+        this.context.setDoc(changeRequestDocument);
+
+        // Display the approvers the way the change request sheet does: inside an HTML macro, with the macros page as
+        // the secure document.
+        String sheet = this.macrosDocument.getContent()
+            + "\n\n{{velocity}}\n{{html clean=\"false\"}}\n#displayApprovers($NULL)\n{{/html}}\n{{/velocity}}";
+        String result =
+            changeRequestDocument.getRenderedContent(sheet, Syntax.XWIKI_2_1, this.macrosDocument, true, this.context);
+
+        assertThat(result, containsString("<ul class=\"approvers-list\">"));
+        assertThat(result,
+            containsString(">Approver &#60;img src=x id=userName /&#62; &#123;&#123;/html}}</a>"));
+        assertThat(result,
+            containsString("href=\"/xwiki/bin/view/XWiki/Approver?a=&#39;&#34;&#60;img src=x id=userURL /&#62;\""));
         assertThat(result, not(containsString("<img")));
     }
 }

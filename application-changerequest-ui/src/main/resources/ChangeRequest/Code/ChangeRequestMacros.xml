@@ -388,6 +388,20 @@
     #end
   &lt;/ul&gt;
 #end
+#macro (displayApprovers $changeRequest)
+  #set ($approversList = $services.changerequest.getApprovers($changeRequest))
+  #if ($approversList.isEmpty())
+    &lt;span class="empty-approvers"&gt;$escapetool.xml($services.localization.render('changerequest.sheet.tab.review.approvers.noapprover'))&lt;/span&gt;
+  #else
+    $escapetool.xml($services.localization.render('changerequest.sheet.tab.review.approvers.approverslist'))
+    &lt;ul class="approvers-list"&gt;
+    #foreach ($userReference in $approversList)
+      #set ($userDocReference = $userReference.reference)
+      &lt;li&gt;&lt;a href="$escapetool.xml($xwiki.getURL($userDocReference))"&gt;$escapetool.xml($xwiki.getPlainUserName($userDocReference))&lt;/a&gt;&lt;/li&gt;
+    #end
+    &lt;/ul&gt;
+  #end
+#end
 #macro (displayDescription)
   ## Code inspired from AWM.Content page
   #if ("$!request.edit" == 'description' &amp;&amp; $canBeEdited)

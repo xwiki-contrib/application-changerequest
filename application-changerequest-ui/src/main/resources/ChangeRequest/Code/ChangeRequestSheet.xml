@@ -478,18 +478,7 @@
         &lt;h3 class="panel-title"&gt;$escapetool.xml($services.localization.render('changerequest.sheet.tab.review.approvers.title'))&lt;/h3&gt;
       &lt;/div&gt;
       &lt;div class="panel-body"&gt;
-    #set ($approversList = $services.changerequest.getApprovers($changeRequest))
-    #if ($approversList.isEmpty())
-      &lt;span class="empty-approvers"&gt;$escapetool.xml($services.localization.render('changerequest.sheet.tab.review.approvers.noapprover'))&lt;/span&gt;
-    #else
-      $escapetool.xml($services.localization.render('changerequest.sheet.tab.review.approvers.approverslist'))
-      &lt;ul class="approvers-list"&gt;
-      #foreach ($userReference in $approversList)
-        #set ($userDocReference = $userReference.reference)
-        &lt;li&gt;&lt;a href='$xwiki.getURL($userDocReference)'&gt;$xwiki.getPlainUserName($userDocReference)&lt;/a&gt;&lt;/li&gt;
-      #end
-      &lt;/ul&gt;
-    #end
+    #displayApprovers($changeRequest)
       &lt;/div&gt;
     &lt;/div&gt;
     &lt;/div&gt;&lt;!-- End reviews --&gt;

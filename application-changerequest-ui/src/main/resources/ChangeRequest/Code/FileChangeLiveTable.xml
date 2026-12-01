@@ -74,7 +74,7 @@ Technical page for getting livetable data for change request file changes.
         #set ($authorDocRef = $lastFileChange.author.reference)
         #set ($row = {
           'isExtensionPage': $isExtensionPage,
-          'filechange_author': "&lt;a href='$xwiki.getURL($authorDocRef)'&gt;$xwiki.getPlainUserName($authorDocRef)&lt;/a&gt;",
+          'filechange_author': "&lt;a href='$escapetool.xml($xwiki.getURL($authorDocRef))'&gt;$escapetool.xml($xwiki.getPlainUserName($authorDocRef))&lt;/a&gt;",
           'filechange_type': $services.localization.render("changerequest.filechange.type.$lastFileChange.type"),
           'filechange_version': $lastFileChange.version,
           'filechange_documentVersion': $lastFileChange.previousPublishedVersion,
