@@ -206,11 +206,6 @@
         <version>${platform.version}</version>
       </dependency>
       <dependency>
-        <groupId>org.xwiki.platform</groupId>
-        <artifactId>xwiki-platform-oldcore</artifactId>
-        <version>${platform.version}</version>
-      </dependency>
-      <dependency>
         <groupId>org.xwiki.commons</groupId>
         <artifactId>xwiki-commons-crypto-pkix</artifactId>
         <version>${commons.version}</version>
