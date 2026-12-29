@@ -39,7 +39,19 @@
   <content>{{include reference='ChangeRequest.Code.ChangeRequestPicker'/}}
 {{include reference='ChangeRequest.Code.ChangeRequestMacros'/}}
 {{velocity}}
-#if ($request.get('getmodal') == 1)
+#set ($canViewChangeRequest = true)
+#foreach ($parameterName in ['changerequest', 'changeRequestTarget'])
+  #set ($requestedChangeRequestId = "$!request.get($parameterName)")
+  #if ($requestedChangeRequestId != '')
+    #set ($requestedChangeRequestOpt = $services.changerequest.getChangeRequest($requestedChangeRequestId))
+    #if ($requestedChangeRequestOpt.isPresent() &amp;&amp; !$services.security.authorization.hasAccess('view', $services.changerequest.getChangeRequestDocumentReference($requestedChangeRequestOpt.get())))
+      #set ($canViewChangeRequest = false)
+    #end
+  #end
+#end
+#if (!$canViewChangeRequest)
+  #set ($discard = $response.sendError(403, 'You cannot view this change request.'))
+#elseif ($request.get('getmodal') == 1)
 #initRequiredSkinExtensions()
 #set ($crPickerParameters = {
   'name': 'existingCRSelector',

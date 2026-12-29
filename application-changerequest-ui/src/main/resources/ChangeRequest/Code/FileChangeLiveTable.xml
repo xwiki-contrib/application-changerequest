@@ -44,6 +44,8 @@ Technical page for getting livetable data for change request file changes.
   #set ($changeRequestOpt = $services.changerequest.getChangeRequest($request.get('changerequest')))
   #if (!$changeRequestOpt.isPresent())
     #set ($discard = $response.sendError(400, 'Change request cannot be found.'))
+  #elseif (!$services.security.authorization.hasAccess('view', $services.changerequest.getChangeRequestDocumentReference($changeRequestOpt.get())))
+    #set ($discard = $response.sendError(403, 'You cannot view this change request.'))
   #else
     #template('hierarchy_macros.vm')
     #set ($changeRequest = $changeRequestOpt.get())

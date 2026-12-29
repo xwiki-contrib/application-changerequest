@@ -42,7 +42,16 @@
 
 {{velocity}}
 #set ($changeRequestId = $request.get('changeRequestId'))
-#if ($request.method == 'POST' &amp;&amp; $request.get('action') == 'displayEditor' &amp;&amp; $services.csrf.isTokenValid($request.get('form_token')))
+#set ($isEditorRequest = $request.method == 'POST' &amp;&amp; $request.get('action') == 'displayEditor' &amp;&amp; $services.csrf.isTokenValid($request.get('form_token')))
+#set ($isMessageRequest = $request.method == 'GET' &amp;&amp; $xcontext.action == 'get' &amp;&amp; $services.csrf.isTokenValid($request.get('form_token')) &amp;&amp; "$!request.get('messageReference')" != "")
+#if ($isEditorRequest || $isMessageRequest)
+  #set ($changeRequestOpt = $services.changerequest.getChangeRequest($changeRequestId))
+#end
+#if (($isEditorRequest || $isMessageRequest) &amp;&amp; $changeRequestOpt.isEmpty())
+  #set ($discard = $response.sendError(404, "Wrong change request"))
+#elseif (($isEditorRequest || $isMessageRequest) &amp;&amp; !$services.security.authorization.hasAccess('view', $services.changerequest.getChangeRequestDocumentReference($changeRequestOpt.get())))
+  #set ($discard = $response.sendError(403, 'You cannot view this change request.'))
+#elseif ($isEditorRequest)
   #if ($request.get('type') == 'diffLine')
     #set ($diffId = $request.get('diffId'))
     #set ($targetReference = $request.get('targetReference'))
@@ -86,13 +95,13 @@
   &lt;/form&gt;
 &lt;/div&gt;
 {{/html}}
-#elseif ($request.method == 'GET' &amp;&amp; $xcontext.action == 'get' &amp;&amp; $services.csrf.isTokenValid($request.get('form_token')) &amp;&amp; "$!request.get('messageReference')" != "")
-  #set ($changeRequestOpt = $services.changerequest.getChangeRequest($changeRequestId))
-  #if ($changeRequestOpt.isEmpty())
-    #set ($discard = $response.sendError(404, "Wrong change request"))
+#elseif ($isMessageRequest)
+  #set ($changeRequest = $changeRequestOpt.get())
+  #set ($message = $services.discussions.getMessage($request.get('messageReference')))
+  ## The message is only displayed as part of the change request it belongs to.
+  #if (!$message || $services.changerequest.discussion.getReference($message.discussion).changeRequestId != $changeRequest.id)
+    #set ($discard = $response.sendError(404, "Wrong message"))
   #else
-    #set ($changeRequest = $changeRequestOpt.get())
-    #set ($message = $services.discussions.getMessage($request.get('messageReference')))
     #set ($dataAttributes = $NULL)
     #set ($discard = "#getDiscussionDataAttributes($message.discussion, $dataAttributes)")
     #set ($diffBlockMetadata = $services.changerequest.discussion.getDiffBlockMetadata($message.discussion))

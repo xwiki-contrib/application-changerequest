@@ -50,6 +50,8 @@
   #set ($changeRequestOpt = $services.changerequest.getChangeRequest($request.get('changerequest')))
   #if (!$changeRequestOpt.isPresent())
      #set ($discard = $response.sendError(400, "Cannot find change request"))
+  #elseif (!$services.security.authorization.hasAccess('view', $services.changerequest.getChangeRequestDocumentReference($changeRequestOpt.get())))
+    #set ($discard = $response.sendError(403, 'You cannot view this change request.'))
   #else
     #set ($changeRequest = $changeRequestOpt.get())
     #if ("$!request.get('action')" == 'setstatus' &amp;&amp; "$!request.get('reviewid')" != '' &amp;&amp; "$!request.get('isvalid')" != '')
