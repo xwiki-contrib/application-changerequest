@@ -94,7 +94,6 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
-import com.xpn.xwiki.objects.classes.PageClass;
 import com.xpn.xwiki.objects.classes.UsersClass;
 
 import static org.xwiki.contrib.changerequest.internal.storage.ChangeRequestXClassInitializer.AUTHORS_FIELD;
@@ -285,16 +284,18 @@ public class DefaultChangeRequestStorageManager implements ChangeRequestStorageM
         List<String> serializedDocuments = changeRequest.getModifiedDocuments().stream()
             .map(target -> this.localEntityReferenceSerializer.serialize(target))
             .collect(Collectors.toList());
-        String currentDocuments = xObject.getLargeStringValue(CHANGED_DOCUMENTS_FIELD);
-        if (!PageClass.getListFromString(currentDocuments).equals(serializedDocuments)) {
+        if (!xObject.getListValue(CHANGED_DOCUMENTS_FIELD).equals(serializedDocuments)) {
             xObject.set(CHANGED_DOCUMENTS_FIELD, serializedDocuments, context);
         }
 
         List<String> serializedAuthors = changeRequest.getAuthors().stream()
             .map(target -> this.userReferenceSerializer.serialize(target))
             .collect(Collectors.toList());
-        String currentAuthors = xObject.getLargeStringValue(AUTHORS_FIELD);
-        if (!UsersClass.getListFromString(currentAuthors).equals(serializedAuthors)) {
+        // The authors are stored as a single string, in which they are separated by a comma followed by a space.
+        List<String> currentAuthors = UsersClass.getListFromString(xObject.getLargeStringValue(AUTHORS_FIELD)).stream()
+            .map(String::trim)
+            .collect(Collectors.toList());
+        if (!currentAuthors.equals(serializedAuthors)) {
             xObject.set(AUTHORS_FIELD, serializedAuthors, context);
         }
 
