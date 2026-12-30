@@ -19,7 +19,6 @@
  */
 package org.xwiki.contrib.changerequest.internal.storage;
 
-import java.util.Date;
 import java.util.List;
 
 import javax.inject.Named;
