@@ -2011,6 +2011,12 @@ require(['CommentEditor', 'DiffSnippet', 'jquery', 'xwiki-meta'], function (Comm
   var getEntityReferenceAndDiffBlock = function (element) {
     var diffBlockId = element.parents('.diff-container').parent().prev('.diff-header').attr('data-property-name');
     var entityReference = element.parents('dd').last().prevAll('dt').first().attr('data-reference');
+    // The discussions identify the attachment properties with a prefix, whatever the version of XWiki displaying the
+    // diff: it doesn't put that prefix in the property name since XWIKI-20730 (Data attribute properties are not very
+    // consistent in diff view).
+    if (diffBlockId &amp;&amp; /^attachment:/i.test(entityReference) &amp;&amp; diffBlockId.indexOf('attachment.') !== 0) {
+      diffBlockId = 'attachment.' + diffBlockId;
+    }
     return [entityReference, diffBlockId];
   }
   
@@ -2249,7 +2255,15 @@ require(['jquery', 'xwiki-meta'], function ($, xm) {
     } else {
       // we have the entity reference diff container, now we can look for the specific property change
       var diffBlockId = discussion.attr('data-diffblockid');
-      var diffBlockContainer = diffRefContainer.next().find('.diff-header[data-property-name="' + diffBlockId + '"]').next().find('.diff-container');
+      var propertyNames = [diffBlockId];
+      if (discussion.attr('data-documentpart') === 'ATTACHMENT') {
+        // Depending on the version of XWiki, the diff displays the attachment properties with or without a prefix.
+        var attachmentProperty = diffBlockId.replace(/^attachment\./, '');
+        propertyNames = [attachmentProperty, 'attachment.' + attachmentProperty];
+      }
+      var diffBlockContainer = diffRefContainer.next().find('.diff-header').filter(function () {
+        return propertyNames.indexOf($(this).attr('data-property-name')) !== -1;
+      }).next().find('.diff-container');
       if (diffBlockContainer.length == 0) {
         line = diffRefContainer;
         outdated = true;
