@@ -19,19 +19,23 @@
  */
 package org.xwiki.contrib.changerequest.test.ui;
 
+import java.io.ByteArrayInputStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.xwiki.ckeditor.test.po.CKEditor;
 import org.xwiki.contrib.changerequest.test.po.ChangeRequestPage;
 import org.xwiki.contrib.changerequest.test.po.ChangeRequestSaveModal;
 import org.xwiki.contrib.changerequest.test.po.ExtendedEditPage;
+import org.xwiki.contrib.changerequest.test.po.ExtendedViewPage;
 import org.xwiki.contrib.changerequest.test.po.description.DescriptionPane;
 import org.xwiki.contrib.changerequest.test.po.description.TimelineEvent;
 import org.xwiki.contrib.changerequest.test.po.discussion.DiffMessageElement;
@@ -51,6 +55,7 @@ import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.editor.ObjectEditPage;
 import org.xwiki.test.ui.po.editor.ObjectEditPane;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -102,6 +107,7 @@ class ChangeRequestDiscussionIT
     }
 
     @Test
+    @Order(1)
     void createDiscussions(TestUtils testUtils, TestReference testReference)
     {
         String serializedReference = testReference.getLocalDocumentReference().toString();
@@ -713,5 +719,48 @@ class ChangeRequestDiscussionIT
         messageDate = message.getDate();
         assertTrue(beforeComment.before(messageDate) && afterComment.after(messageDate));
         assertTrue(message.isAnswer());
+    }
+
+    @Test
+    @Order(2)
+    void commentAttachmentDiff(TestUtils testUtils, TestReference testReference) throws Exception
+    {
+        String serializedReference = testReference.getLocalDocumentReference().toString();
+        String attachmentName = "file.txt";
+
+        testUtils.loginAsSuperAdmin();
+        testUtils.createPage(testReference, "Some content", "Some title");
+        testUtils.attachFile(testReference, attachmentName,
+            new ByteArrayInputStream("Attachment content".getBytes(UTF_8)), false);
+
+        // The diff of a deletion displays the content of the attachments as removed.
+        testUtils.login(CR_CREATOR, CR_CREATOR);
+        testUtils.gotoPage(testReference);
+        ChangeRequestSaveModal saveModal =
+            new ExtendedViewPage().clickRequestForDeletion().clickChangeRequestDelete();
+        saveModal.setChangeRequestTitle("Attachment discussion test");
+        ChangeRequestPage changeRequestPage = saveModal.clickSave();
+        String changeRequestUrl = changeRequestPage.getPageURL();
+
+        ChangeRequestEntityDiff entityDiff =
+            changeRequestPage.openFileChanges().getEntityDiff(serializedReference, attachmentName);
+        assertEquals(List.of("@@ -1,1 +1,0 @@", "-Attachment content"), entityDiff.getDiff("Content"));
+
+        DiscussionEditor discussionEditor = entityDiff.clickAddingDiffComment("Content", 1, LineChange.REMOVED);
+        discussionEditor.setContent("This is an attachment comment");
+        discussionEditor.clickSave();
+        changeRequestPage.waitForTimelineRefresh();
+
+        // Check that the comment is still attached to the same line when loading the change request.
+        testUtils.gotoPage(changeRequestUrl);
+        entityDiff = new ChangeRequestPage().openFileChanges().getEntityDiff(serializedReference, attachmentName);
+        Map<EntityDiffCoordinate, List<MessageElement>> allMessages = entityDiff.getAllMessages();
+        EntityDiffCoordinate expectedCoordinate =
+            new EntityDiffCoordinate("attachment.content", LineChange.REMOVED, 1);
+        assertEquals(Set.of(expectedCoordinate), allMessages.keySet());
+        List<MessageElement> messages = allMessages.get(expectedCoordinate);
+        assertEquals(1, messages.size());
+        assertEquals("This is an attachment comment", messages.get(0).getContent());
+        assertFalse(messages.get(0).isOutdated());
     }
 }
